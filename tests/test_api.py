@@ -47,6 +47,44 @@ def test_accesso_e_token(scuola):
     assert c.get(V + "io").status_code == 401
 
 
+def test_verifica_in_due_passaggi(scuola):
+    from eduwisp_users import totp
+
+    genitore = scuola["genitore"]
+    genitore.set_password("password-di-prova-123")
+    genitore.save()
+    c = APIClient()
+    dati = {"username": genitore.username, "password": "password-di-prova-123", "telefono": "A"}
+    primo = c.post(V + "accedi", dati).json()["token"]
+    c.credentials(HTTP_AUTHORIZATION="Bearer " + primo)
+    assert c.get(V + "io").json()["utente"]["totp_attivo"] is False
+    altro = APIClient().post(V + "accedi", dati).json()["token"]  # un altro telefono
+    segreto = c.post(V + "sicurezza/totp/inizia").json()["segreto"]
+    passo = totp.passo_attuale()
+    assert c.post(V + "sicurezza/totp/conferma", {"codice": "x"}).status_code == 400
+    r = c.post(V + "sicurezza/totp/conferma", {"codice": totp.codice(segreto, passo)})
+    assert r.status_code == 200 and len(r.json()["codici_recupero"]) == 10
+    recupero = r.json()["codici_recupero"]
+    # l'altro telefono aveva solo la password: deve rifare l'accesso
+    a = APIClient()
+    a.credentials(HTTP_AUTHORIZATION="Bearer " + altro)
+    assert a.get(V + "io").status_code == 401
+    assert c.get(V + "sicurezza").json() == {"totp_attivo": True, "codici_recupero_rimasti": 10}
+    # Ora la password da sola non basta
+    r = APIClient().post(V + "accedi", dati)
+    assert r.status_code == 200 and r.json()["serve_codice"] is True and "token" not in r.json()
+    sfida = r.json()["sfida"]
+    n = APIClient()
+    assert n.post(V + "accedi/codice", {"sfida": sfida, "codice": "123"}).status_code == 401
+    assert n.post(V + "accedi/codice", {"sfida": "falsa", "codice": recupero[0]}).status_code == 401
+    r = n.post(V + "accedi/codice", {"sfida": sfida, "codice": recupero[0], "telefono": "B"})
+    assert r.status_code == 201 and "token" in r.json()
+    # blocco dopo troppi errori
+    for _ in range(4):
+        n.post(V + "accedi/codice", {"sfida": sfida, "codice": "000001"})
+    assert n.post(V + "accedi/codice", {"sfida": sfida, "codice": "000001"}).status_code == 429
+
+
 def test_senza_token(db):
     assert APIClient().get(V + "io").status_code == 401
 
