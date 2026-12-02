@@ -55,3 +55,6 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 EDUWISP_ENVIRONMENT_NOTICE = ""
+
+# Solo per i test: chiave di cifratura fissa, mai in produzione.
+EDUWISP_CIPHER_KEYS = ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="]
