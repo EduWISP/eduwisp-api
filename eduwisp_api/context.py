@@ -15,6 +15,13 @@ RUOLI = {
 PRIORITA = [Role.SCHOOL_ADMIN, Role.TEACHER, Role.GUARDIAN]
 
 
+def nome_ruolo(membership):
+    """Titolo mostrato: il vicepreside ha gli stessi permessi del dirigente."""
+    if membership is None:
+        return ""
+    return "Vicepreside" if membership.is_deputy_head else RUOLI.get(membership.role, "")
+
+
 @dataclass
 class Contesto:
     viewer: object
