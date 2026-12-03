@@ -46,7 +46,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth import AppTokenAuthentication, SolaLettura, is_read_only_account
-from .context import RUOLI, appartenenze, contesto, menu
+from .context import RUOLI, appartenenze, contesto, menu, nome_ruolo
 from .models import AppToken
 
 ORE_SENZA_CONTATTO = 24
@@ -240,7 +240,7 @@ class Io(Base):
                 },
                 "vedi_come": {
                     "persona": ctx.user.get_full_name() or ctx.user.get_username(),
-                    "ruolo": RUOLI.get(ctx.role, ""),
+                    "ruolo": nome_ruolo(ctx.membership),
                     "istituto": str(ctx.organization),
                 }
                 if ctx.vedi_come
@@ -249,7 +249,7 @@ class Io(Base):
                     {
                         "id": m.pk,
                         "ruolo": m.role,
-                        "nome": RUOLI[m.role],
+                        "nome": nome_ruolo(m),
                         "istituto": str(m.organization),
                     }
                     for m in ([] if ctx.vedi_come else appartenenze(ctx.viewer))
