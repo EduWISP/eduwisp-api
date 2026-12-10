@@ -3,6 +3,7 @@
 """Da includere nel progetto: path("", include("eduwisp_api.urls"))."""
 
 from django.urls import path
+from eduwisp_users import apiauth  # viste di accesso comuni (modulo base)
 
 from . import views
 
@@ -10,10 +11,10 @@ app_name = "eduwisp_api"
 
 P = "api/app/v1/"
 urlpatterns = [
-    path(P + "accedi", views.Accedi.as_view(), name="accedi"),
-    path(P + "accedi/codice", views.AccediCodice.as_view(), name="accedi_codice"),
-    path(P + "sicurezza", views.Sicurezza.as_view(), name="sicurezza"),
-    path(P + "sicurezza/totp/<slug:azione>", views.Sicurezza.as_view(), name="sicurezza_totp"),
+    path(P + "accedi", apiauth.Accedi.as_view(), name="accedi"),
+    path(P + "accedi/codice", apiauth.AccediCodice.as_view(), name="accedi_codice"),
+    path(P + "sicurezza", apiauth.Sicurezza.as_view(), name="sicurezza"),
+    path(P + "sicurezza/totp/<slug:azione>", apiauth.Sicurezza.as_view(), name="sicurezza_totp"),
     path(P + "esci", views.Esci.as_view(), name="esci"),
     path(P + "io", views.Io.as_view(), name="io"),
     path(P + "vedi-come", views.VediCome.as_view(), name="vedi_come"),

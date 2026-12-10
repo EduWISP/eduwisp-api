@@ -2,49 +2,27 @@
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 """Chi guarda, con quale ruolo e quale menu (ADR-0018, ADR-0022)."""
 
-from dataclasses import dataclass, field
-
 from eduwisp_school.models import AssignmentKind, SchoolClass, TeachingAssignment
-from eduwisp_users.models import Membership, Role
+from eduwisp_users.contesto import (  # parte indipendente dalla scuola, nel modulo base
+    PRIORITA,
+    RUOLI,
+    Contesto,
+    appartenenze,
+    contesto_base,
+    nome_ruolo,
+)
+from eduwisp_users.models import Role
 
-RUOLI = {
-    Role.SCHOOL_ADMIN: "Dirigente",
-    Role.TEACHER: "Docente",
-    Role.GUARDIAN: "Famiglia",
-}
-PRIORITA = [Role.SCHOOL_ADMIN, Role.TEACHER, Role.GUARDIAN]
-
-
-def nome_ruolo(membership):
-    """Titolo mostrato: il vicepreside ha gli stessi permessi del dirigente."""
-    if membership is None:
-        return ""
-    return "Vicepreside" if membership.is_deputy_head else RUOLI.get(membership.role, "")
-
-
-@dataclass
-class Contesto:
-    viewer: object
-    user: object
-    membership: Membership | None
-    vedi_come: bool = False
-    coordinate: list = field(default_factory=list)
-
-    @property
-    def role(self):
-        return self.membership.role if self.membership else None
-
-    @property
-    def organization(self):
-        return self.membership.organization if self.membership else None
-
-
-def appartenenze(user):
-    return list(
-        Membership.objects.select_related("organization")
-        .filter(user=user, role__in=PRIORITA, organization__is_active=True)
-        .order_by("organization__name")
-    )
+__all__ = [
+    "RUOLI",
+    "PRIORITA",
+    "Contesto",
+    "appartenenze",
+    "nome_ruolo",
+    "classi_coordinate",
+    "contesto",
+    "menu",
+]
 
 
 def classi_coordinate(user, organization):
@@ -60,17 +38,8 @@ def classi_coordinate(user, organization):
 
 
 def contesto(request):
-    token = request.auth
-    if token is not None and token.view_as_id and request.user.is_superuser:
-        m = Membership.objects.select_related("user", "organization").get(pk=token.view_as_id)
-        ctx = Contesto(request.user, m.user, m, vedi_come=True)
-    else:
-        elenco = appartenenze(request.user)
-        scelta = request.query_params.get("membership")
-        m = next((x for x in elenco if str(x.pk) == scelta), None)
-        if m is None and elenco:
-            m = sorted(elenco, key=lambda x: PRIORITA.index(x.role))[0]
-        ctx = Contesto(request.user, request.user, m)
+    """Contesto base + le classi coordinate, parte specifica della scuola."""
+    ctx = contesto_base(request)
     if ctx.role == Role.TEACHER:
         ctx.coordinate = classi_coordinate(ctx.user, ctx.organization)
     return ctx
