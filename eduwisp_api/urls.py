@@ -14,6 +14,7 @@ urlpatterns = [
     path(P + "accedi", apiauth.Accedi.as_view(), name="accedi"),
     path(P + "accedi/codice", apiauth.AccediCodice.as_view(), name="accedi_codice"),
     path(P + "sicurezza", apiauth.Sicurezza.as_view(), name="sicurezza"),
+    path(P + "push", apiauth.Push.as_view(), name="push"),
     path(P + "sicurezza/totp/<slug:azione>", apiauth.Sicurezza.as_view(), name="sicurezza_totp"),
     path(P + "esci", views.Esci.as_view(), name="esci"),
     path(P + "io", views.Io.as_view(), name="io"),
