@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Rotta `api/app/v1/chiave` per la chiave di firma del telefono (ADR-0047). / *Signing key route.*
+
 - `api/app/v1/push`: le app registrano l'indirizzo per le notifiche immediate (ADR-0046). / *Push endpoint registration.*
 
 - Il vicepreside ha il menu del dirigente e il suo titolo. / *Deputy head gets the head teacher's menu.*
